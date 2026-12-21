@@ -1,6 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { supabase, TABLES } from '../config/supabase';
 // Line 4 — add askGeminiDirect to the import
 import { askGemini, askGeminiDirect } from '../geminiClient';
 
@@ -117,7 +116,7 @@ Return ONLY the JSON object.`;
 }
 
 // ── Hook ──────────────────────────────────────────────────────────────────
-export default function usePracticeProblems(userId = null) {
+export default function usePracticeProblems() {
   const [currentProblem, setCurrentProblem] = useState(null);
   const [problemHistory, setProblemHistory] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -140,35 +139,6 @@ export default function usePracticeProblems(userId = null) {
     })();
   }, []);
 
-  const saveProblemToSupabase = useCallback(async (problem) => {
-    if (!userId || !problem) return null;
-
-    try {
-      const { data, error: dbError } = await supabase
-        .from(TABLES.PRACTICE_PROBLEMS)
-        .insert([
-          {
-            user_id: userId,
-            title: problem.title,
-            description: problem.description,
-            difficulty: problem.difficulty?.toLowerCase() || 'medium',
-            problem_type: problem.problemType,
-            tags: problem.keyTopics || [],
-            constraints: null,
-            examples: null,
-          },
-        ])
-        .select()
-        .single();
-
-      if (dbError) throw dbError;
-      return data;
-    } catch (err) {
-      console.warn('Failed to save problem to Supabase:', err);
-      return null;
-    }
-  }, [userId]);
-
   const generateNewProblem = useCallback(async (role, problemType, difficulty = DIFFICULTY_LEVELS.MEDIUM) => {
     setLoading(true);
     setError(null);
@@ -177,10 +147,6 @@ export default function usePracticeProblems(userId = null) {
     try {
       const problem = await generateProblem(role, problemType, difficulty);
       setCurrentProblem(problem);
-
-      if (userId) {
-        await saveProblemToSupabase(problem);
-      }
 
       return problem;
     } catch (err) {
@@ -191,7 +157,7 @@ export default function usePracticeProblems(userId = null) {
     } finally {
       setLoading(false);
     }
-  }, [userId, saveProblemToSupabase]);
+  }, []);
 
   const submitSolution = useCallback(async (solution) => {
     if (!currentProblem) {

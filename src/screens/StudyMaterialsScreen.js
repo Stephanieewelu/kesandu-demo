@@ -667,26 +667,28 @@ const TRACKS = [
 ];
 
 // ═══════════════════════════════════════════════════════════════
-// AI REVIEW API
+// AI REVIEW (DEMO — sample response, no network call, no API key)
 // ═══════════════════════════════════════════════════════════════
-const GEMINI_API_KEY = 'AIzaSyCf_cu9e7q3gKUzk2kANVacSRcp5812xiA';
-
 async function callGeminiInternal(prompt) {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: 'You are an expert engineering interview coach specializing in AI Engineering, Data Engineering, and Forward Deployed Engineering roles at top-tier companies.' }] },
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 1200 },
-      }),
-    }
-  );
-  const d = await res.json();
-  if (!res.ok) throw new Error(d.error?.message || 'API error');
-  return d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  // Demo build: no network call and no API key. Returns a clearly labelled
+  // sample feedback object in the same JSON shape the reviewer UI expects.
+  console.log('[demo aiClient] study materials review — returning sample response (no network)');
+  return JSON.stringify({
+    _demo: '[DEMO SAMPLE RESPONSE — no network call was made]',
+    overallScore: 78,
+    starScores: { situation: 20, task: 19, action: 20, result: 19 },
+    strengths: [
+      'Sample strength: clear situation and task framing',
+      'Sample strength: quantified result',
+      'Sample strength: concise delivery',
+    ],
+    gaps: ['Sample gap: add more explicit trade-off reasoning'],
+    redFlagHits: [],
+    probeReadiness: 'Sample: this is placeholder feedback for the demo build — live evaluation is disabled.',
+    improvedResult: 'Sample rewrite that adds measurable impact and clearer ownership.',
+    nextSteps: 'Sample: practise two more STAR answers with quantified results.',
+    verdict: 'Hire (sample)',
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════
