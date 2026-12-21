@@ -154,14 +154,14 @@ const DashboardScreen = ({ userData, userProfile, onNavigate, onSelectLesson, ca
 
   // System modules (quick actions)
   const systemModules = [
-    { id: 'practice', label: 'PRACTICE', sub: 'Code Problems', screen: 'practice', color: C.cyan, icon: '⟐' },
-    { id: 'interview', label: 'INTERVIEW', sub: 'Mock Sessions', screen: 'interview', color: C.green, icon: '◈' },
-    { id: 'portfolio', label: 'FORGE', sub: 'Build Projects', screen: 'portfolio', color: C.gold, icon: '⬡' },
-    { id: 'review', label: 'RECALL', sub: 'Spaced Review', screen: 'spacedRepetition', color: C.amber, icon: '◇' },
-    { id: 'codeReview', label: 'AXIOM', sub: 'Code Analysis', screen: 'codeReview', color: C.red, icon: '△' },
-    { id: 'qbank', label: 'ARCHIVE', sub: 'Question Bank', screen: 'interviewBank', color: C.purple, icon: '▣' },
-    { id: 'pair', label: 'TANDEM', sub: 'Pair Program', screen: 'pairProgramming', color: C.blue, icon: '⬢' },
-    { id: 'design', label: 'BLUEPRINT', sub: 'System Design', screen: 'systemDesign', color: C.green, icon: '⏣' },
+    { id: 'practice', label: 'Code practice', sub: 'Solve technical problems', screen: 'practice', color: C.cyan, icon: '⟐' },
+    { id: 'interview', label: 'Mock interviews', sub: 'Practise your answers', screen: 'interview', color: C.green, icon: '◈' },
+    { id: 'portfolio', label: 'Portfolio projects', sub: 'Build work to share', screen: 'portfolio', color: C.gold, icon: '⬡' },
+    { id: 'review', label: 'Spaced review', sub: 'Strengthen recall', screen: 'spacedRepetition', color: C.amber, icon: '◇' },
+    { id: 'codeReview', label: 'Code review', sub: 'Improve code quality', screen: 'codeReview', color: C.red, icon: '△' },
+    { id: 'qbank', label: 'Interview questions', sub: 'Explore a question bank', screen: 'interviewBank', color: C.purple, icon: '▣' },
+    { id: 'pair', label: 'Pair programming', sub: 'Solve with a coach', screen: 'pairProgramming', color: C.blue, icon: '⬢' },
+    { id: 'design', label: 'System design', sub: 'Practise architecture', screen: 'systemDesign', color: C.green, icon: '⏣' },
   ];
 
   // Determine operator status
@@ -174,9 +174,11 @@ const DashboardScreen = ({ userData, userProfile, onNavigate, onSelectLesson, ca
   };
   const operatorRank = getOperatorRank();
 
-  const userName = userProfile?.email
-    ? userProfile.email.split('@')[0].toUpperCase()
-    : 'OPERATOR';
+  const userName = userProfile?.name
+    ? userProfile.name.toUpperCase()
+    : userProfile?.email
+      ? userProfile.email.split('@')[0].toUpperCase()
+      : 'LEARNER';
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.void }}>
@@ -185,10 +187,10 @@ const DashboardScreen = ({ userData, userProfile, onNavigate, onSelectLesson, ca
         {/* ═══════ SYSTEM HEADER ═══════ */}
         <View style={s.sysHeader}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={s.sysLogo}>◈ NEXUS</Text>
+            <Text style={s.sysLogo}>◈ KESANDU</Text>
             <Animated.Text style={[s.sysCursor, { opacity: blink }]}>_</Animated.Text>
           </View>
-          <Text style={s.sysTagline}>COMMAND CENTER</Text>
+          <Text style={s.sysTagline}>YOUR LEARNING PROGRESS</Text>
         </View>
 
         {/* ═══════ OPERATOR ID CARD ═══════ */}
@@ -223,7 +225,7 @@ const DashboardScreen = ({ userData, userProfile, onNavigate, onSelectLesson, ca
           <View style={s.statusRow}>
             <View style={s.statusItem}>
               <Animated.View style={[s.statusDot, { backgroundColor: C.green, opacity: pulse }]} />
-              <Text style={s.statusText}>SYSTEMS ONLINE</Text>
+              <Text style={s.statusText}>SAMPLE WORKSPACE</Text>
             </View>
             <Text style={s.statusTime}>
               {today.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} • {today.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
@@ -235,7 +237,7 @@ const DashboardScreen = ({ userData, userProfile, onNavigate, onSelectLesson, ca
         <View style={s.metricsContainer}>
           <View style={s.dividerRow}>
             <View style={s.dividerLine} />
-            <Text style={s.dividerText}>CORE METRICS</Text>
+            <Text style={s.dividerText}>YOUR ACTIVITY</Text>
             <View style={s.dividerLine} />
           </View>
 
@@ -421,7 +423,7 @@ const DashboardScreen = ({ userData, userProfile, onNavigate, onSelectLesson, ca
         <View style={s.sectionCard}>
           <CornerFrame color={C.gold} size={8} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={[s.sectionTitle, { color: C.gold }]}>◈ PROTOCOL ACHIEVEMENTS</Text>
+            <Text style={[s.sectionTitle, { color: C.gold }]}>◈ ACHIEVEMENTS</Text>
             <View style={[s.achieveBadge, { borderColor: C.gold }]}>
               <Text style={[s.achieveBadgeText, { color: C.gold }]}>{achievementCount}</Text>
             </View>
@@ -432,9 +434,9 @@ const DashboardScreen = ({ userData, userProfile, onNavigate, onSelectLesson, ca
           {achievementCount === 0 ? (
             <View style={s.emptyState}>
               <Text style={s.emptyIcon}>🔒</Text>
-              <Text style={s.emptyTitle}>NO PROTOCOLS UNLOCKED</Text>
+              <Text style={s.emptyTitle}>NO ACHIEVEMENTS YET</Text>
               <Text style={s.emptyDesc}>
-                Complete missions to unlock achievement protocols. Each milestone grants recognition and XP multipliers.
+                Complete a lesson or practice activity to reach your next milestone.
               </Text>
             </View>
           ) : (
@@ -458,7 +460,7 @@ const DashboardScreen = ({ userData, userProfile, onNavigate, onSelectLesson, ca
         {/* ═══════ SYSTEM MODULES (Quick Actions) ═══════ */}
         <View style={s.dividerRow}>
           <View style={s.dividerLine} />
-          <Text style={s.dividerText}>SYSTEM MODULES</Text>
+          <Text style={s.dividerText}>QUICK LINKS</Text>
           <View style={s.dividerLine} />
         </View>
 
@@ -545,7 +547,7 @@ const DashboardScreen = ({ userData, userProfile, onNavigate, onSelectLesson, ca
             <View style={[s.footerDot, { backgroundColor: C.cyan }]} />
             <View style={s.dividerLine} />
           </View>
-          <Text style={s.footerText}>◈ NEXUS COMMAND CENTER v4.1</Text>
+          <Text style={s.footerText}>◈ KESANDU · YOUR PROGRESS</Text>
           <Text style={s.footerText}>AI & DATA ENGINEERING PLATFORM</Text>
           <Text style={[s.footerText, { marginTop: 4, color: C.textGhost }]}>
             OBSERVE. ANALYZE. ENGINEER. DEPLOY.

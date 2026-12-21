@@ -32,7 +32,7 @@ import StudyMaterialsScreen from './src/screens/StudyMaterialsScreen';
 import KesanduLabsScreen from './src/screens/KesanduLabsScreen';
 import InventChallengesScreen from './src/screens/InventChallengesScreen';
 import ResearchPapersScreen from './src/screens/ResearchPapersScreen';
-import { COLORS, TYPOGRAPHY, tabStyles } from './src/theme';
+import { COLORS, TYPOGRAPHY } from './src/theme';
 import CommandHeader from './src/components/CommandHeader';
 
 // Demo build: no accounts / no cloud sync. A fixed local profile stands in for
@@ -73,79 +73,81 @@ const MAX_CONTENT_WIDTH = IS_WEB ? Math.min(800, SCREEN_WIDTH - 32) : SCREEN_WID
 // TAB CONFIG & BOTTOM TAB BAR
 // ============================================================================
 const TAB_CONFIG = [
-  { key: 'home',             label: 'Home',        hint: 'Start here',        primary: true },
-  { key: 'dashboard',        label: 'Dashboard',   hint: 'Track progress',    primary: true },
-  { key: 'interview',        label: 'Interview',   hint: 'Mock sessions',     primary: true },
-  { key: 'practice',         label: 'Practice',    hint: 'Solve problems',    primary: true },
-  { key: 'portfolio',        label: 'Portfolio',   hint: 'Build proof',       primary: true },
-  { key: 'spacedRepetition', label: 'Review',      hint: 'Retain topics',     primary: true },
-  { key: 'codeReview',       label: 'Code Review', hint: 'Inspect code',      primary: false },
-  { key: 'projectGallery',   label: 'Projects',    hint: 'See builds',        primary: false },
-  { key: 'interviewBank',    label: 'Q Bank',      hint: 'Question bank',     primary: false },
-  { key: 'codeQuality',      label: 'Challenges',  hint: 'Quality drills',    primary: false },
-  { key: 'aiPlayground',     label: 'AI Lab',      hint: 'Try prompts',       primary: false },
-  { key: 'caseStudies',      label: 'Cases',       hint: 'Real scenarios',    primary: false },
-  { key: 'systemDesign',     label: 'Design',      hint: 'Systems thinking',  primary: false },
-  { key: 'pairProgramming',  label: 'Pair',        hint: 'Code together',     primary: false },
-  { key: 'studyMaterials',   label: 'Study',       hint: 'Lessons + media',   primary: false },
-  { key: 'kesanduLabs',      label: 'Labs',        hint: 'Experiment zone',   primary: false },
-  { key: 'inventChallenges', label: 'Invent',      hint: 'Create ideas',      primary: false },
-  { key: 'researchPapers',   label: 'Papers',      hint: 'Research reads',    primary: false },
+  { key: 'today', label: 'Today', screen: 'today' },
+  { key: 'learn', label: 'Learn', screen: 'learn' },
+  { key: 'practice', label: 'Practice', screen: 'practice' },
+  { key: 'portfolio', label: 'Portfolio', screen: 'portfolio' },
+];
+
+const TOOL_GROUPS = [
+  {
+    title: 'Learn',
+    description: 'Build knowledge and keep it fresh.',
+    tools: [
+      { key: 'studyMaterials', label: 'Study materials', description: 'Guided lessons and learning resources.' },
+      { key: 'researchPapers', label: 'Research papers', description: 'Work through technical papers.' },
+      { key: 'spacedRepetition', label: 'Spaced review', description: 'Revisit concepts and strengthen recall.' },
+    ],
+  },
+  {
+    title: 'Practice',
+    description: 'Use your skills on realistic technical work.',
+    tools: [
+      { key: 'practice', label: 'Coding practice', description: 'Solve problems and explain your approach.' },
+      { key: 'kesanduLabs', label: 'Incident labs', description: 'Debug broken systems in realistic scenarios.' },
+      { key: 'interview', label: 'Mock interviews', description: 'Practise technical interview conversations.' },
+      { key: 'interviewBank', label: 'Interview questions', description: 'Browse questions by topic and role.' },
+      { key: 'codeReview', label: 'Code review', description: 'Review code and improve its quality.' },
+      { key: 'codeQuality', label: 'Code challenges', description: 'Sharpen engineering judgment.' },
+      { key: 'caseStudies', label: 'Case studies', description: 'Reason through industry scenarios.' },
+      { key: 'systemDesign', label: 'System design', description: 'Explore architecture and trade-offs.' },
+      { key: 'pairProgramming', label: 'Pair programming', description: 'Work through a problem step by step.' },
+      { key: 'aiPlayground', label: 'AI playground', description: 'Experiment with prompts and model behavior.' },
+      { key: 'inventChallenges', label: 'Design challenges', description: 'Create and defend a technical proposal.' },
+    ],
+  },
+  {
+    title: 'Portfolio',
+    description: 'Turn practice into work you can show.',
+    tools: [
+      { key: 'portfolio', label: 'Portfolio builder', description: 'Plan and develop a portfolio project.' },
+      { key: 'projectGallery', label: 'Project gallery', description: 'Browse project examples and ideas.' },
+    ],
+  },
+  {
+    title: 'Progress',
+    description: 'See your learning activity and milestones.',
+    tools: [
+      { key: 'dashboard', label: 'Progress dashboard', description: 'Review your activity, skills, and achievements.' },
+    ],
+  },
 ];
 
 const BottomTabBar = ({ currentScreen, onChangeScreen }) => {
+  const activeTab = currentScreen === 'dashboard'
+    ? 'today'
+    : TOOL_GROUPS.flatMap(group => group.tools).some(tool => tool.key === currentScreen)
+      ? (currentScreen === 'portfolio' || currentScreen === 'projectGallery' ? 'portfolio'
+        : currentScreen === 'studyMaterials' || currentScreen === 'researchPapers' || currentScreen === 'spacedRepetition' ? 'learn'
+          : 'practice')
+      : currentScreen;
+
   return (
-    <View style={tabStyles.wrapper}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={tabStyles.scrollContent}
-        bounces={false}
-      >
-        {TAB_CONFIG.map((tab, index) => {
-          const isActive = currentScreen === tab.key;
-          const showSeparator =
-            index > 0 &&
-            !tab.primary &&
-            TAB_CONFIG[index - 1]?.primary;
-          return (
-            <React.Fragment key={tab.key}>
-              {showSeparator && <View style={tabStyles.separator} />}
-              <TouchableOpacity
-                style={[tabStyles.tab, isActive && tabStyles.tabActive]}
-                onPress={() => onChangeScreen(tab.key)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: isActive }}
-                accessibilityLabel={`Navigate to ${tab.label}: ${tab.hint}`}
-              >
-                <View style={tabStyles.textGroup}>
-                  <Text
-                    style={[
-                      tabStyles.label,
-                      isActive && tabStyles.labelActive,
-                      !tab.primary && !isActive && tabStyles.labelSecondary,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {tab.label}
-                  </Text>
-                  <Text
-                    style={[
-                      tabStyles.hint,
-                      isActive && tabStyles.hintActive,
-                      !tab.primary && !isActive && tabStyles.hintSecondary,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {tab.hint}
-                  </Text>
-                </View>
-                {isActive && <View style={tabStyles.activeIndicator} />}
-              </TouchableOpacity>
-            </React.Fragment>
-          );
-        })}
-      </ScrollView>
+    <View style={styles.tabBar}>
+      {TAB_CONFIG.map(tab => {
+        const isActive = activeTab === tab.key;
+        return (
+          <TouchableOpacity
+            key={tab.key}
+            style={[styles.tabButton, isActive && styles.tabButtonActive]}
+            onPress={() => onChangeScreen(tab.screen)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
+          >
+            <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>{tab.label}</Text>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 };
@@ -2591,14 +2593,147 @@ const HomeScreen = ({ userData, userProfile, onSelectLesson, onNavigateToDashboa
   );
 };
 
+const TodayScreen = ({ userData, onNavigate }) => {
+  const completedLessons = userData.completedLessons?.length || 0;
+  const totalXP = userData.totalXP || 0;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.bg }}>
+      <ScrollView contentContainerStyle={styles.todayContent} showsVerticalScrollIndicator={false}>
+        <Text style={styles.todayEyebrow}>YOUR NEXT STEP</Text>
+        <Text style={styles.todayTitle}>Practise real engineering. Prove what you can do.</Text>
+        <Text style={styles.todaySubtitle}>
+          Work through realistic technical missions, get feedback, and build evidence of your skills.
+        </Text>
+
+        <View style={styles.todayGoalCard}>
+          <Text style={styles.todayCardEyebrow}>SAMPLE GOAL · DATA ENGINEERING</Text>
+          <Text style={styles.todayCardTitle}>Prepare for a data engineering interview</Text>
+          <Text style={styles.todayBody}>
+            Start with a production-style incident: debug a Kafka producer that silently drops messages.
+          </Text>
+          <TouchableOpacity
+            style={styles.todayPrimaryButton}
+            onPress={() => onNavigate('kesanduLabs')}
+            accessibilityRole="button"
+          >
+            <Text style={styles.todayPrimaryButtonText}>Start the incident lab</Text>
+            <Text style={styles.todayButtonArrow}>→</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.todaySectionHeading}>
+          <Text style={styles.todaySectionTitle}>Your progress</Text>
+          <TouchableOpacity onPress={() => onNavigate('dashboard')}>
+            <Text style={styles.todayLink}>View details →</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.todayStats}>
+          <View style={styles.todayStatCard}>
+            <Text style={styles.todayStatValue}>{completedLessons}</Text>
+            <Text style={styles.todayStatLabel}>lessons completed</Text>
+          </View>
+          <View style={styles.todayStatCard}>
+            <Text style={styles.todayStatValue}>{totalXP}</Text>
+            <Text style={styles.todayStatLabel}>XP earned</Text>
+          </View>
+        </View>
+
+        <Text style={styles.todaySectionTitle}>Turn practice into proof</Text>
+        <Text style={styles.todayBody}>
+          Shape a project or save work you are proud to share. Your progress above reflects activity in this demo workspace.
+        </Text>
+        <View style={styles.todayActions}>
+          <TouchableOpacity
+            style={styles.todaySecondaryCard}
+            onPress={() => onNavigate('portfolio')}
+            accessibilityRole="button"
+          >
+            <Text style={styles.todayActionTitle}>Build a portfolio project</Text>
+            <Text style={styles.todayActionDescription}>Plan a project that demonstrates practical engineering skills.</Text>
+            <Text style={styles.todayLink}>Open portfolio builder →</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.todaySecondaryCard}
+            onPress={() => onNavigate('learn')}
+            accessibilityRole="button"
+          >
+            <Text style={styles.todayActionTitle}>Explore learning topics</Text>
+            <Text style={styles.todayActionDescription}>Browse lessons and find a skill to strengthen next.</Text>
+            <Text style={styles.todayLink}>Browse lessons →</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const AppHeader = ({ onOpenTools, onOpenSettings }) => (
+  <View style={styles.appHeader}>
+    <View>
+      <Text style={styles.appHeaderBrand}>KESANDU</Text>
+      <Text style={styles.appHeaderTagline}>Practise real engineering. Prove what you can do.</Text>
+    </View>
+    <View style={styles.appHeaderActions}>
+      <TouchableOpacity onPress={onOpenTools} style={styles.headerAction} accessibilityRole="button" accessibilityLabel="Browse tools">
+        <Text style={styles.headerActionText}>Tools</Text>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={onOpenSettings} style={styles.profileButton} accessibilityRole="button" accessibilityLabel="Open settings">
+        <Text style={styles.profileButtonText}>D</Text>
+      </TouchableOpacity>
+    </View>
+  </View>
+);
+
+const ToolsModal = ({ visible, onClose, onNavigate }) => (
+  <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <View style={styles.toolsOverlay}>
+      <View style={styles.toolsSheet}>
+        <View style={styles.toolsHeader}>
+          <View>
+            <Text style={styles.toolsTitle}>Explore tools</Text>
+            <Text style={styles.toolsSubtitle}>Specialist activities, grouped by what you want to do.</Text>
+          </View>
+          <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close tools">
+            <Text style={styles.toolsClose}>×</Text>
+          </TouchableOpacity>
+        </View>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {TOOL_GROUPS.map(group => (
+            <View key={group.title} style={styles.toolGroup}>
+              <Text style={styles.toolGroupTitle}>{group.title}</Text>
+              <Text style={styles.toolGroupDescription}>{group.description}</Text>
+              {group.tools.map(tool => (
+                <TouchableOpacity
+                  key={tool.key}
+                  style={styles.toolRow}
+                  onPress={() => onNavigate(tool.key)}
+                  accessibilityRole="button"
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.toolLabel}>{tool.label}</Text>
+                    <Text style={styles.toolDescription}>{tool.description}</Text>
+                  </View>
+                  <Text style={styles.toolArrow}>→</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+    </View>
+  </Modal>
+);
+
 // ============================================================================
 // MAIN APP
 // ============================================================================
 function App() {
   const userData = useUserData();
   const [activeLesson, setActiveLesson] = useState(null);
-  const [currentScreen, setCurrentScreen] = useState('home');
+  const [currentScreen, setCurrentScreen] = useState('today');
   const [editingProblem, setEditingProblem] = useState(null);
+  const [toolsVisible, setToolsVisible] = useState(false);
 
   const safeUserData = userData || {
     totalXP: 0, completedLessons: [], depthLevels: {}, streakData: null,
@@ -2608,6 +2743,10 @@ function App() {
 
   // Demo build: no accounts — a fixed local profile replaces the cloud user.
   const userProfile = DEMO_USER_PROFILE;
+  const navigateFromTools = screen => {
+    setCurrentScreen(screen);
+    setToolsVisible(false);
+  };
 
   if (!safeUserData.loaded) {
     return (
@@ -2638,7 +2777,9 @@ function App() {
   // ✅ All screen props use askGemini={askGemini} — correct two-arg function
   const renderScreen = () => {
     switch (currentScreen) {
-      case 'home':
+      case 'today':
+        return <TodayScreen userData={safeUserData} onNavigate={setCurrentScreen} />;
+      case 'learn':
         return (
           <HomeScreen
             userData={safeUserData}
@@ -2762,22 +2903,19 @@ function App() {
         );
       default:
         return (
-          <HomeScreen
-            userData={safeUserData}
-            userProfile={userProfile}
-            onSelectLesson={lesson => setActiveLesson(lesson)}
-            onNavigateToDashboard={() => setCurrentScreen('dashboard')}
-          />
+          <TodayScreen userData={safeUserData} onNavigate={setCurrentScreen} />
         );
     }
   };
 
   return (
     <SafeAreaView style={styles.root}>
+      <AppHeader onOpenTools={() => setToolsVisible(true)} onOpenSettings={() => setCurrentScreen('settings')} />
       <View style={styles.content}>
         {renderScreen()}
       </View>
       <BottomTabBar currentScreen={currentScreen} onChangeScreen={setCurrentScreen} />
+      <ToolsModal visible={toolsVisible} onClose={() => setToolsVisible(false)} onNavigate={navigateFromTools} />
     </SafeAreaView>
   );
 }
@@ -2788,6 +2926,62 @@ function App() {
 const styles = StyleSheet.create({
   root:    { flex: 1, backgroundColor: COLORS.bg },
   content: { flex: 1 },
+  appHeader: {
+    minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 16, paddingVertical: 8, backgroundColor: COLORS.surface,
+    borderBottomWidth: 1, borderBottomColor: COLORS.border,
+  },
+  appHeaderBrand: { color: COLORS.accent, fontSize: 15, fontWeight: '800', letterSpacing: 2 },
+  appHeaderTagline: { color: COLORS.textMuted, fontSize: 9, marginTop: 2 },
+  appHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headerAction: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: COLORS.border },
+  headerActionText: { color: COLORS.text, fontSize: 12, fontWeight: '600' },
+  profileButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 17, backgroundColor: COLORS.surfaceLight, borderWidth: 1, borderColor: COLORS.border },
+  profileButtonText: { color: COLORS.accent, fontSize: 13, fontWeight: '700' },
+  tabBar: {
+    flexDirection: 'row', paddingHorizontal: 8, paddingTop: 8,
+    paddingBottom: Platform.OS === 'web' ? 10 : 24, backgroundColor: COLORS.surface,
+    borderTopWidth: 1, borderTopColor: COLORS.border,
+  },
+  tabButton: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', marginHorizontal: 4, borderRadius: 9 },
+  tabButtonActive: { backgroundColor: COLORS.accent + '18', borderWidth: 1, borderColor: COLORS.accent + '50' },
+  tabLabel: { color: COLORS.textMuted, fontSize: 13, fontWeight: '600' },
+  tabLabelActive: { color: COLORS.accent },
+  todayContent: { paddingHorizontal: 18, paddingTop: 22, paddingBottom: 36, maxWidth: MAX_CONTENT_WIDTH, width: '100%', alignSelf: 'center' },
+  todayEyebrow: { color: COLORS.accent, fontSize: 10, fontFamily: TYPOGRAPHY.mono, letterSpacing: 1.6, marginBottom: 8 },
+  todayTitle: { color: COLORS.text, fontSize: 25, lineHeight: 32, fontWeight: '800', marginBottom: 8 },
+  todaySubtitle: { color: COLORS.textSecondary, fontSize: 14, lineHeight: 21, marginBottom: 20 },
+  todayGoalCard: { padding: 18, marginBottom: 22, borderRadius: 14, borderWidth: 1, borderColor: COLORS.info + '60', backgroundColor: COLORS.surface },
+  todayCardEyebrow: { color: COLORS.info, fontSize: 10, fontFamily: TYPOGRAPHY.mono, letterSpacing: 1, marginBottom: 8 },
+  todayCardTitle: { color: COLORS.text, fontSize: 18, lineHeight: 24, fontWeight: '700', marginBottom: 8 },
+  todayBody: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 20, marginBottom: 14 },
+  todayPrimaryButton: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, borderRadius: 9, backgroundColor: COLORS.accent },
+  todayPrimaryButtonText: { color: COLORS.bg, fontSize: 14, fontWeight: '700' },
+  todayButtonArrow: { color: COLORS.bg, fontSize: 20, fontWeight: '700' },
+  todaySectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  todaySectionTitle: { color: COLORS.text, fontSize: 17, fontWeight: '700', marginBottom: 8 },
+  todayLink: { color: COLORS.accent, fontSize: 12, fontWeight: '600' },
+  todayStats: { flexDirection: 'row', gap: 10, marginBottom: 22 },
+  todayStatCard: { flex: 1, padding: 14, borderRadius: 10, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
+  todayStatValue: { color: COLORS.text, fontSize: 22, fontWeight: '800', marginBottom: 3 },
+  todayStatLabel: { color: COLORS.textMuted, fontSize: 11 },
+  todayActions: { gap: 10, marginTop: 4 },
+  todaySecondaryCard: { padding: 15, borderRadius: 11, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
+  todayActionTitle: { color: COLORS.text, fontSize: 14, fontWeight: '700', marginBottom: 5 },
+  todayActionDescription: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 18, marginBottom: 10 },
+  toolsOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.72)' },
+  toolsSheet: { maxHeight: '88%', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 12, backgroundColor: COLORS.bg, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: 1, borderColor: COLORS.border },
+  toolsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 },
+  toolsTitle: { color: COLORS.text, fontSize: 20, fontWeight: '800', marginBottom: 4 },
+  toolsSubtitle: { color: COLORS.textMuted, fontSize: 12 },
+  toolsClose: { color: COLORS.textSecondary, fontSize: 28, lineHeight: 30, paddingHorizontal: 8 },
+  toolGroup: { marginBottom: 16 },
+  toolGroupTitle: { color: COLORS.accent, fontSize: 14, fontWeight: '700', marginBottom: 3 },
+  toolGroupDescription: { color: COLORS.textMuted, fontSize: 11, marginBottom: 7 },
+  toolRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, marginBottom: 6, backgroundColor: COLORS.surface, borderRadius: 9, borderWidth: 1, borderColor: COLORS.border },
+  toolLabel: { color: COLORS.text, fontSize: 13, fontWeight: '600', marginBottom: 2 },
+  toolDescription: { color: COLORS.textMuted, fontSize: 11, lineHeight: 15 },
+  toolArrow: { color: COLORS.accent, fontSize: 18, marginLeft: 10 },
   searchContainer: {
     flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 16,
     backgroundColor: COLORS.surface, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border,

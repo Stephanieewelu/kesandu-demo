@@ -3,6 +3,9 @@
     "name": "gurukesandu",
     "slug": "snack-e2acc9a2-0b2f-4f9d-bb87-03ce54438adc",
     "version": "1.0.0",
+    "experiments": {
+      "baseUrl": "/kesandu-demo"
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
