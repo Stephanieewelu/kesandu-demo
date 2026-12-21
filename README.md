@@ -1,11 +1,31 @@
-# Sample Snack app
+# KESANDU Demo
 
-Open the `App.js` file to start writing some code. You can preview the changes directly on your phone or tablet by scanning the **QR code** or use the iOS or Android emulators. When you're done, click **Save** and share the link!
+KESANDU is an Expo SDK 54 React Native learning app. This repository includes a reviewer-friendly demo build with no accounts, no live AI calls, and no live YouTube API calls.
 
-When you're ready to see everything that Expo provides (or if you want to use your own editor) you can **Download** your project and use it with [expo cli](https://docs.expo.dev/get-started/installation/#expo-cli)).
+## Demo Link
 
-All projects created in Snack are publicly available, so you can easily share the link to this project via link, or embed it on a web page with the `<>` button.
+- Reviewer demo branch: [demo-reviewer-version](https://github.com/Stephanieewelu/kesandu-demo/tree/demo-reviewer-version)
 
-If you're having problems, you can tweet to us [@expo](https://twitter.com/expo) or ask in our [forums](https://forums.expo.dev/c/expo-dev-tools/61) or [Discord](https://chat.expo.dev/).
+## Demo Build Notes
 
-Snack is Open Source. You can find the code on the [GitHub repo](https://github.com/expo/snack).
+- No login or account is required
+- Cloud Sync and Password Reset are removed
+- AI features return clearly labelled sample responses
+- YouTube search and playback use clearly labelled sample data
+
+## Run Locally
+
+```bash
+npm install --legacy-peer-deps
+npx expo start
+```
+
+For a web preview:
+
+```bash
+npx expo start --web
+```
+
+## Repository
+
+- Main repo: [kesandu-demo](https://github.com/Stephanieewelu/kesandu-demo)

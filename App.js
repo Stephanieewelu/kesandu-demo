@@ -73,24 +73,24 @@ const MAX_CONTENT_WIDTH = IS_WEB ? Math.min(800, SCREEN_WIDTH - 32) : SCREEN_WID
 // TAB CONFIG & BOTTOM TAB BAR
 // ============================================================================
 const TAB_CONFIG = [
-  { key: 'home',             label: 'Home',       primary: true },
-  { key: 'dashboard',        label: 'Dashboard',  primary: true },
-  { key: 'interview',        label: 'Interview',  primary: true },
-  { key: 'practice',         label: 'Practice',   primary: true },
-  { key: 'portfolio',        label: 'Portfolio',  primary: true },
-  { key: 'spacedRepetition', label: 'Review',     primary: true },
-  { key: 'codeReview',       label: 'Code Review',primary: false },
-  { key: 'projectGallery',   label: 'Projects',   primary: false },
-  { key: 'interviewBank',    label: 'Q Bank',     primary: false },
-  { key: 'codeQuality',      label: 'Challenges', primary: false },
-  { key: 'aiPlayground',     label: 'AI Lab',     primary: false },
-  { key: 'caseStudies',      label: 'Cases',      primary: false },
-  { key: 'systemDesign',     label: 'Design',     primary: false },
-  { key: 'pairProgramming',  label: 'Pair',       primary: false },
-  { key: 'studyMaterials',   label: 'Study',      primary: false },
-  { key: 'kesanduLabs',      label: 'Labs',       primary: false },
-  { key: 'inventChallenges', label: 'Invent',     primary: false },
-  { key: 'researchPapers',   label: 'Papers',     primary: false },
+  { key: 'home',             label: 'Home',        hint: 'Start here',        primary: true },
+  { key: 'dashboard',        label: 'Dashboard',   hint: 'Track progress',    primary: true },
+  { key: 'interview',        label: 'Interview',   hint: 'Mock sessions',     primary: true },
+  { key: 'practice',         label: 'Practice',    hint: 'Solve problems',    primary: true },
+  { key: 'portfolio',        label: 'Portfolio',   hint: 'Build proof',       primary: true },
+  { key: 'spacedRepetition', label: 'Review',      hint: 'Retain topics',     primary: true },
+  { key: 'codeReview',       label: 'Code Review', hint: 'Inspect code',      primary: false },
+  { key: 'projectGallery',   label: 'Projects',    hint: 'See builds',        primary: false },
+  { key: 'interviewBank',    label: 'Q Bank',      hint: 'Question bank',     primary: false },
+  { key: 'codeQuality',      label: 'Challenges',  hint: 'Quality drills',    primary: false },
+  { key: 'aiPlayground',     label: 'AI Lab',      hint: 'Try prompts',       primary: false },
+  { key: 'caseStudies',      label: 'Cases',       hint: 'Real scenarios',    primary: false },
+  { key: 'systemDesign',     label: 'Design',      hint: 'Systems thinking',  primary: false },
+  { key: 'pairProgramming',  label: 'Pair',        hint: 'Code together',     primary: false },
+  { key: 'studyMaterials',   label: 'Study',       hint: 'Lessons + media',   primary: false },
+  { key: 'kesanduLabs',      label: 'Labs',        hint: 'Experiment zone',   primary: false },
+  { key: 'inventChallenges', label: 'Invent',      hint: 'Create ideas',      primary: false },
+  { key: 'researchPapers',   label: 'Papers',      hint: 'Research reads',    primary: false },
 ];
 
 const BottomTabBar = ({ currentScreen, onChangeScreen }) => {
@@ -116,18 +116,30 @@ const BottomTabBar = ({ currentScreen, onChangeScreen }) => {
                 onPress={() => onChangeScreen(tab.key)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: isActive }}
-                accessibilityLabel={`Navigate to ${tab.label}`}
+                accessibilityLabel={`Navigate to ${tab.label}: ${tab.hint}`}
               >
-                <Text
-                  style={[
-                    tabStyles.label,
-                    isActive && tabStyles.labelActive,
-                    !tab.primary && !isActive && tabStyles.labelSecondary,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {tab.label}
-                </Text>
+                <View style={tabStyles.textGroup}>
+                  <Text
+                    style={[
+                      tabStyles.label,
+                      isActive && tabStyles.labelActive,
+                      !tab.primary && !isActive && tabStyles.labelSecondary,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {tab.label}
+                  </Text>
+                  <Text
+                    style={[
+                      tabStyles.hint,
+                      isActive && tabStyles.hintActive,
+                      !tab.primary && !isActive && tabStyles.hintSecondary,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {tab.hint}
+                  </Text>
+                </View>
                 {isActive && <View style={tabStyles.activeIndicator} />}
               </TouchableOpacity>
             </React.Fragment>

@@ -152,11 +152,11 @@ export const tabStyles = StyleSheet.create({
   tab: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 6,
+    paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: RADIUS.md,
     marginHorizontal: 2,
-    minWidth: 54,
+    minWidth: 82,
     position: 'relative',
   },
 
@@ -195,6 +195,31 @@ export const tabStyles = StyleSheet.create({
     color: PALETTE.textGhost,
     fontSize: 9,
     fontFamily: mono,
+  },
+
+  textGroup: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 28,
+  },
+
+  hint: {
+    marginTop: 2,
+    fontSize: 8,
+    color: PALETTE.textGhost,
+    textAlign: 'center',
+    fontFamily: mono,
+    letterSpacing: 0.6,
+    opacity: 0.9,
+  },
+
+  hintActive: {
+    color: PALETTE.text,
+    opacity: 1,
+  },
+
+  hintSecondary: {
+    color: PALETTE.textGhost,
   },
 
   // Glowing underline dot
