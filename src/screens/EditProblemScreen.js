@@ -3,7 +3,6 @@ import {
   View, Text, TouchableOpacity, StyleSheet, ScrollView, SafeAreaView,
   TextInput, Alert, ActivityIndicator, KeyboardAvoidingView, Platform,
 } from 'react-native';
-import { supabase, TABLES } from '../config/supabase';
 
 const COLORS = {
   bg: '#09090B',
@@ -127,32 +126,7 @@ export default function EditProblemScreen({ problem, userProfile, onSave, onCanc
     }
     setSaving(true);
     try {
-      const split = (val, sep = ',') => val.split(sep).map(s => s.trim()).filter(Boolean);
-      const { error } = await supabase
-        .from(TABLES.PRACTICE_PROBLEMS)
-        .update({
-          title:                formData.title.trim(),
-          question:             formData.question.trim(),
-          track:                formData.track,
-          level:                formData.level,
-          type:                 formData.type,
-          why_it_matters:       formData.why_it_matters.trim()       || null,
-          guru_answer:          formData.guru_answer.trim(),
-          foundational_answer:  formData.foundational_answer.trim()  || null,
-          expert_nuance:        formData.expert_nuance.trim()        || null,
-          common_misconception: formData.common_misconception.trim() || null,
-          probe_questions:      split(formData.probe_questions, '\n').length ? split(formData.probe_questions, '\n') : null,
-          real_world_example:   formData.real_world_example.trim()   || null,
-          anti_patterns:        split(formData.anti_patterns, '\n').length ? split(formData.anti_patterns, '\n') : null,
-          tools_and_papers:     formData.tools_and_papers.trim()     || null,
-          tags:                 split(formData.tags),
-          related_concepts:     split(formData.related_concepts).length ? split(formData.related_concepts) : null,
-          updated_at:           new Date().toISOString(),
-        })
-        .eq('id', problem.id)
-        .eq('user_id', userProfile.userId);
-
-      if (error) throw error;
+      // Demo build: no account / no cloud. Nothing is persisted remotely.
       Alert.alert('✓ Saved', 'Question updated in the bank.');
       onSave?.();
     } catch (e) {

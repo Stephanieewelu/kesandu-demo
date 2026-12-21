@@ -9,12 +9,10 @@ import {
 
 // ✅ Correct — geminiClient.js is inside src/
 import { askGemini, askGeminiDirect, callGemini } from './src/geminiClient';
-import { YOUTUBE_API_KEY } from './src/keys';
 
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { WebView } from 'react-native-webview';
-import YoutubePlayer from 'react-native-youtube-iframe';
 import InterviewScreen from './src/screens/InterviewScreen';
 import PracticeProblemsScreen from './src/screens/PracticeProblemsScreen';
 import PortfolioBuilderScreen from './src/screens/PortfolioBuilderScreen';
@@ -34,10 +32,18 @@ import StudyMaterialsScreen from './src/screens/StudyMaterialsScreen';
 import KesanduLabsScreen from './src/screens/KesanduLabsScreen';
 import InventChallengesScreen from './src/screens/InventChallengesScreen';
 import ResearchPapersScreen from './src/screens/ResearchPapersScreen';
-import CloudSyncScreen from './src/screens/CloudSyncScreen';
-import useMobileSync from './src/hooks/useMobileSyncSupabase';
 import { COLORS, TYPOGRAPHY, tabStyles } from './src/theme';
 import CommandHeader from './src/components/CommandHeader';
+
+// Demo build: no accounts / no cloud sync. A fixed local profile stands in for
+// the previously cloud-synced user so every screen still receives a profile.
+const DEMO_USER_PROFILE = {
+  id: 'demo-user',
+  userId: 'demo-user',
+  email: 'demo@kesandu.app',
+  name: 'Demo Reviewer',
+  tier: 'demo',
+};
 
 // DEBUG: Find broken imports
 const allImports = {
@@ -46,7 +52,7 @@ const allImports = {
   EditProblemScreen, SettingsScreen, ProjectGalleryScreen,
   InterviewBankScreen, CodeQualityChallengesScreen, AIPlaygroundScreen,
   IndustryCaseStudiesScreen, ARSystemDesignScreen, AIPairProgrammingScreen,
-  StudyMaterialsScreen, ResearchPapersScreen, useMobileSync, CloudSyncScreen,
+  StudyMaterialsScreen, ResearchPapersScreen,
 };
 Object.entries(allImports).forEach(([name, value]) => {
   const type = typeof value;
@@ -85,7 +91,6 @@ const TAB_CONFIG = [
   { key: 'kesanduLabs',      label: 'Labs',       primary: false },
   { key: 'inventChallenges', label: 'Invent',     primary: false },
   { key: 'researchPapers',   label: 'Papers',     primary: false },
-  { key: 'cloudSync',        label: 'Sync',       primary: false },
 ];
 
 const BottomTabBar = ({ currentScreen, onChangeScreen }) => {
@@ -474,37 +479,9 @@ const CHALLENGES = [
 ];
 
 // ============================================================================
-// YOUTUBE PLAYER COMPONENT
+// YOUTUBE PLAYER COMPONENT (DEMO — no external playback)
 // ============================================================================
-const YouTubePlayerComponent = ({ videoId, onClose }) => {
-  const [playing, setPlaying] = useState(true);
-  const [error, setError] = useState(false);
-
-  const openInYouTube = async () => {
-    await Linking.openURL(`https://www.youtube.com/watch?v=${videoId}`);
-    onClose();
-  };
-
-  if (error) {
-    return (
-      <Modal visible={true} animationType="slide" onRequestClose={onClose}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: '#000' }}>
-          <View style={styles.videoHeader}>
-            <TouchableOpacity onPress={onClose} style={styles.closeVideoBtn}>
-              <Text style={styles.closeVideoBtnText}>✕ Close</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={styles.videoError}>
-            <Text style={styles.videoErrorText}>Video unavailable</Text>
-            <TouchableOpacity onPress={openInYouTube} style={styles.videoRetryBtn}>
-              <Text style={styles.videoRetryBtnText}>Open in YouTube</Text>
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      </Modal>
-    );
-  }
-
+const YouTubePlayerComponent = ({ onClose }) => {
   return (
     <Modal visible={true} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: '#000' }}>
@@ -512,21 +489,14 @@ const YouTubePlayerComponent = ({ videoId, onClose }) => {
           <TouchableOpacity onPress={onClose} style={styles.closeVideoBtn}>
             <Text style={styles.closeVideoBtnText}>✕ Close</Text>
           </TouchableOpacity>
-          <Text style={styles.videoTitle}>Watch Video</Text>
-          <TouchableOpacity onPress={openInYouTube} style={styles.closeVideoBtn}>
-            <Text style={styles.closeVideoBtnText}>Open ↗</Text>
-          </TouchableOpacity>
+          <Text style={styles.videoTitle}>Sample Video</Text>
         </View>
-        <View style={{ flex: 1, justifyContent: 'center' }}>
-          <YoutubePlayer
-            height={width * 0.5625}
-            width={width}
-            play={playing}
-            videoId={videoId}
-            onError={() => setError(true)}
-            onChangeState={(state) => { if (state === 'ended') setPlaying(false); }}
-            webViewProps={{ allowsInlineMediaPlayback: true }}
-          />
+        <View style={styles.videoError}>
+          <Text style={styles.videoErrorText}>[DEMO SAMPLE — video playback disabled]</Text>
+          <Text style={{ color: '#A1A1AA', fontSize: 13, textAlign: 'center', lineHeight: 19 }}>
+            The demo build makes no external requests, so YouTube playback is
+            disabled. In the full app this would play the selected video.
+          </Text>
         </View>
       </SafeAreaView>
     </Modal>
@@ -2175,41 +2145,26 @@ const LessonCard = ({ lesson, isCompleted, depthLevel, onPress, onWatchVideo }) 
   );
 };
 
-function decodeHTML(text) {
-  return (text || '')
-    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-}
-
 // ============================================================================
-// YOUTUBE SEARCH
+// YOUTUBE SEARCH (DEMO — labelled sample results, no network call)
 // ============================================================================
 async function searchYouTube(query, maxResults = 10) {
-  if (!YOUTUBE_API_KEY || YOUTUBE_API_KEY.startsWith('YOUR_')) {
-    throw new Error('NO_KEY');
-  }
-  const params = new URLSearchParams({
-    part: 'snippet',
-    q: query,
-    type: 'video',
-    maxResults: String(maxResults),
-    key: YOUTUBE_API_KEY,
-    relevanceLanguage: 'en',
-  });
-  const res = await fetch(`https://www.googleapis.com/youtube/v3/search?${params}`);
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error?.message || `HTTP ${res.status}`);
-  }
-  const data = await res.json();
-  return (data.items || []).map(item => ({
-    id: `yt-${item.id.videoId}`,
-    videoId: item.id.videoId,
-    title: decodeHTML(item.snippet.title),
-    channel: item.snippet.channelTitle,
-    thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url,
-    publishedAt: item.snippet.publishedAt,
-    description: (item.snippet.description || '').substring(0, 120),
+  // Demo build: the YouTube Data API is NOT called. Clearly labelled sample
+  // results are returned so the search UI works offline.
+  const q = (query || '').trim() || 'your query';
+  const samples = [
+    { title: `Sample: Introduction to ${q}`, channel: 'KESANDU Demo Channel' },
+    { title: `Sample: ${q} — worked example`, channel: 'KESANDU Demo Channel' },
+    { title: `Sample: Common mistakes when learning ${q}`, channel: 'KESANDU Demo Channel' },
+  ];
+  return samples.slice(0, maxResults).map((s, i) => ({
+    id: `demo-yt-${i}`,
+    videoId: `demo-video-${i}`,
+    title: `[DEMO SAMPLE] ${s.title}`,
+    channel: s.channel,
+    thumbnail: null,
+    publishedAt: null,
+    description: 'Sample search result — live YouTube search is disabled in the demo build.',
   }));
 }
 
@@ -2275,8 +2230,12 @@ const YouTubeResultCard = React.memo(({ item, onPlay }) => {
       onPress={() => onPlay(item.videoId)}
       activeOpacity={0.7}
     >
-      <View style={{ width: 160, height: 90, position: 'relative' }}>
-        <Image source={{ uri: item.thumbnail }} style={{ width: 160, height: 90 }} resizeMode="cover" />
+      <View style={{ width: 160, height: 90, position: 'relative', backgroundColor: COLORS.surfaceLight, alignItems: 'center', justifyContent: 'center' }}>
+        {item.thumbnail ? (
+          <Image source={{ uri: item.thumbnail }} style={{ width: 160, height: 90 }} resizeMode="cover" />
+        ) : (
+          <Text style={{ color: COLORS.textMuted, fontSize: 11, fontWeight: '700' }}>DEMO</Text>
+        )}
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)' }}>
           <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,0,0,0.9)', alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: '#FFF', fontSize: 14, marginLeft: 2 }}>▶</Text>
@@ -2350,7 +2309,7 @@ const HomeScreen = ({ userData, userProfile, onSelectLesson, onNavigateToDashboa
         if (!cancelled) setYoutubeResults(results);
       } catch (e) {
         if (!cancelled) {
-          setYtError(e.message === 'NO_KEY' ? 'NO_KEY' : e.message);
+          setYtError(e.message);
           setYoutubeResults([]);
         }
       } finally {
@@ -2559,17 +2518,7 @@ const HomeScreen = ({ userData, userProfile, onSelectLesson, onNavigateToDashboa
               </View>
             )}
 
-            {searchMode === 'youtube' && ytError === 'NO_KEY' && (
-              <View style={{ alignItems: 'center', paddingVertical: 40, paddingHorizontal: 30, marginHorizontal: 16, backgroundColor: COLORS.surface, borderRadius: 16, borderWidth: 1, borderColor: COLORS.border }}>
-                <Text style={{ fontSize: 32, marginBottom: 10 }}>🔑</Text>
-                <Text style={{ color: COLORS.text, fontSize: 15, fontWeight: '700', marginBottom: 6 }}>YouTube API Key Required</Text>
-                <Text style={{ color: COLORS.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 19 }}>
-                  {'Add EXPO_PUBLIC_YOUTUBE_API_KEY to your .env file.\n\nGet a free key at console.cloud.google.com → APIs & Services → YouTube Data API v3'}
-                </Text>
-              </View>
-            )}
-
-            {searchMode === 'youtube' && ytError && ytError !== 'NO_KEY' && (
+            {searchMode === 'youtube' && ytError && (
               <View style={{ alignItems: 'center', paddingVertical: 30 }}>
                 <Text style={{ fontSize: 32, marginBottom: 10 }}>⚠️</Text>
                 <Text style={{ color: COLORS.danger, fontSize: 13, textAlign: 'center' }}>{ytError}</Text>
@@ -2634,7 +2583,6 @@ const HomeScreen = ({ userData, userProfile, onSelectLesson, onNavigateToDashboa
 // MAIN APP
 // ============================================================================
 function App() {
-  const sync = useMobileSync();
   const userData = useUserData();
   const [activeLesson, setActiveLesson] = useState(null);
   const [currentScreen, setCurrentScreen] = useState('home');
@@ -2646,13 +2594,10 @@ function App() {
     loaded: false, unlockedAchievements: [],
   };
 
-  console.log('[Auth] App.js - Auth State:', {
-    isAuthenticated: sync.isAuthenticated,
-    loading: sync.loading,
-    userProfile: sync.userProfile?.email || 'none',
-  });
+  // Demo build: no accounts — a fixed local profile replaces the cloud user.
+  const userProfile = DEMO_USER_PROFILE;
 
-  if (sync.loading || !safeUserData.loaded) {
+  if (!safeUserData.loaded) {
     return (
       <SafeAreaView style={styles.root}>
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -2663,10 +2608,6 @@ function App() {
     );
   }
 
-  if (!sync.isAuthenticated) {
-    return <CloudSyncScreen sync={sync} />;
-  }
-
   if (activeLesson) {
     return <Dialogue lesson={activeLesson} userData={safeUserData} onExit={() => setActiveLesson(null)} />;
   }
@@ -2675,7 +2616,7 @@ function App() {
     return (
       <EditProblemScreen
         problem={editingProblem}
-        userProfile={sync.userProfile}
+        userProfile={userProfile}
         onSave={() => { setEditingProblem(null); setCurrentScreen('dashboard'); }}
         onCancel={() => setEditingProblem(null)}
       />
@@ -2689,7 +2630,7 @@ function App() {
         return (
           <HomeScreen
             userData={safeUserData}
-            userProfile={sync.userProfile}
+            userProfile={userProfile}
             onSelectLesson={lesson => setActiveLesson(lesson)}
             onNavigateToDashboard={() => setCurrentScreen('dashboard')}
           />
@@ -2698,7 +2639,7 @@ function App() {
         return (
           <DashboardScreen
             userData={safeUserData}
-            userProfile={sync.userProfile}
+            userProfile={userProfile}
             onNavigate={setCurrentScreen}
             onSelectLesson={lesson => setActiveLesson(lesson)}
             askGemini={askGemini}
@@ -2708,7 +2649,7 @@ function App() {
         return (
           <InterviewScreen
             userData={safeUserData}
-            userProfile={sync.userProfile}
+            userProfile={userProfile}
             askGemini={askGemini}
           />
         );
@@ -2716,7 +2657,7 @@ function App() {
         return (
           <PracticeProblemsScreen
             userData={safeUserData}
-            userProfile={sync.userProfile}
+            userProfile={userProfile}
             askGemini={askGemini}
             onEditProblem={(problem) => setEditingProblem(problem)}
           />
@@ -2725,7 +2666,7 @@ function App() {
         return (
           <PortfolioBuilderScreen
             userData={safeUserData}
-            userProfile={sync.userProfile}
+            userProfile={userProfile}
             askGemini={askGemini}
           />
         );
@@ -2739,13 +2680,11 @@ function App() {
         );
       case 'codeReview':
         return <CodeReviewScreen userData={safeUserData} askGemini={askGemini} />;
-      case 'cloudSync':
-        return <CloudSyncScreen sync={sync} />;
       case 'projectGallery':
         return (
           <ProjectGalleryScreen
             userData={safeUserData}
-            userProfile={sync.userProfile}
+            userProfile={userProfile}
             onNavigate={setCurrentScreen}
             askGemini={askGemini}
           />
@@ -2754,7 +2693,7 @@ function App() {
         return (
           <InterviewBankScreen
             userData={safeUserData}
-            userProfile={sync.userProfile}
+            userProfile={userProfile}
             askGemini={askGemini}
             onEditProblem={(problem) => setEditingProblem(problem)}
           />
@@ -2771,7 +2710,7 @@ function App() {
         return (
           <AIPairProgrammingScreen
             userData={safeUserData}
-            userProfile={sync.userProfile}
+            userProfile={userProfile}
             askGemini={askGemini}
           />
         );
@@ -2779,17 +2718,17 @@ function App() {
         return (
           <StudyMaterialsScreen
             userData={safeUserData}
-            userProfile={sync.userProfile}
+            userProfile={userProfile}
             askGemini={askGemini}
           />
         );
       case 'settings':
-        return <SettingsScreen userProfile={sync.userProfile} sync={sync} />;
+        return <SettingsScreen userProfile={userProfile} />;
       case 'kesanduLabs':
         return (
           <KesanduLabsScreen
             userData={safeUserData}
-            userProfile={sync.userProfile}
+            userProfile={userProfile}
             askGemini={askGemini}
           />
         );
@@ -2797,7 +2736,7 @@ function App() {
         return (
           <InventChallengesScreen
             userData={safeUserData}
-            userProfile={sync.userProfile}
+            userProfile={userProfile}
             askGemini={askGemini}
           />
         );
@@ -2805,7 +2744,7 @@ function App() {
         return (
           <ResearchPapersScreen
             userData={safeUserData}
-            userProfile={sync.userProfile}
+            userProfile={userProfile}
             askGemini={askGemini}
           />
         );
@@ -2813,7 +2752,7 @@ function App() {
         return (
           <HomeScreen
             userData={safeUserData}
-            userProfile={sync.userProfile}
+            userProfile={userProfile}
             onSelectLesson={lesson => setActiveLesson(lesson)}
             onNavigateToDashboard={() => setCurrentScreen('dashboard')}
           />

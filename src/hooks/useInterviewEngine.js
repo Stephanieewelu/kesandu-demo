@@ -1,6 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { askGemini } from '../geminiClient';
 
 const STORAGE_KEY = '@kesandu_interviews';
 
@@ -64,36 +63,26 @@ const COMPANIES = {
 };
 
 async function callGemini(prompt) {
-  try {
-    const requestUrl = `${GEMINI_API_URL}/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
-    const response = await fetch(requestUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json' },
-      }),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error?.message || 'API request failed');
-    }
-
-    const data = await response.json();
-    let text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) throw new Error('No response text received');
-
-    text = text.trim();
-    if (text.startsWith('```json')) text = text.slice(7);
-    else if (text.startsWith('```')) text = text.slice(3);
-    if (text.endsWith('```')) text = text.slice(0, -3);
-
-    return JSON.parse(text);
-  } catch (err) {
-    console.error('Gemini API error:', err);
-    throw err;
-  }
+  // Demo build: no network call. Returns a clearly labelled sample object that
+  // covers the shapes this hook expects (question, follow-up and report).
+  console.log('[demo aiClient] interview callGemini — returning sample response (no network)');
+  return {
+    _demo: '[DEMO SAMPLE RESPONSE — no network call was made]',
+    question: 'Sample question: Walk me through how you would design a scalable, fault-tolerant streaming data pipeline.',
+    context: 'Sample context — live AI interview practice is disabled in the demo build.',
+    difficulty: 'medium',
+    expectedTopics: ['System Design', 'Data Modeling'],
+    feedback: 'Sample feedback: clear structure; add more explicit trade-off reasoning.',
+    depth: 7,
+    communication: 8,
+    overallScore: 78,
+    recommendation: 'Hire (sample)',
+    strengths: ['Sample strength: structured answers', 'Sample strength: good high-level framing'],
+    improvements: ['Sample improvement: quantify impact', 'Sample improvement: discuss failure modes'],
+    technicalDepth: 75,
+    problemSolving: 78,
+    nextSteps: ['Review streaming architectures', 'Practise SQL query tuning'],
+  };
 }
 
 export default function useInterviewEngine() {

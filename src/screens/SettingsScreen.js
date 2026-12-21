@@ -67,23 +67,6 @@ export default function SettingsScreen({ onClose, onBack, userProfile, onLogout,
     }
   };
 
-  const handleLogout = () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Logout',
-          style: 'destructive',
-          onPress: () => {
-            onLogout?.();
-          },
-        },
-      ]
-    );
-  };
-
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: COLORS.bg }]}>
       <View style={[styles.header, { borderBottomColor: COLORS.border }]}>
@@ -195,21 +178,6 @@ export default function SettingsScreen({ onClose, onBack, userProfile, onLogout,
           <Text style={styles.menuText}>Built with</Text>
           <Text style={styles.menuValue}>React Native + Expo</Text>
         </View>
-
-        {/* Account Actions */}
-        <Text style={[styles.sectionTitle, { color: COLORS.accent, marginTop: 28 }]}>ACCOUNT</Text>
-
-        <TouchableOpacity
-          style={[styles.menuItem, styles.dangerItem, { backgroundColor: COLORS.danger + '20', borderColor: COLORS.danger + '40' }]}
-          onPress={handleLogout}
-          accessibilityRole="button"
-          accessibilityLabel="Logout from account"
-        >
-          <Text style={[styles.menuText, styles.dangerText, { color: COLORS.danger }]}>
-            Logout
-          </Text>
-          <Text style={[styles.menuArrow, { color: COLORS.danger }]}>→</Text>
-        </TouchableOpacity>
 
         <View style={styles.footer}>
           <Text style={[styles.footerText, { color: COLORS.text }]}>Kesandu</Text>

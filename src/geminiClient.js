@@ -1,372 +1,99 @@
-import { GEMINI_API_KEY, GROQ_API_KEY, GROQ_MODEL } from './keys';
+// ============================================================================
+// DEMO BUILD — SAMPLE AI CLIENT (NO NETWORK)
+// ----------------------------------------------------------------------------
+// This file is the demo/reviewer build of the AI client.
+//
+// It keeps the public function names used across the app
+// (`askGemini`, `askGeminiDirect`, `callGemini`) but performs NO network
+// calls. Every function returns a clearly labelled sample response so the
+// app can run with no API keys, no accounts and no external requests.
+//
+// It also keeps the queue/cooldown utility exports so existing screens that
+// subscribe to them continue to work unchanged.
+// ============================================================================
 
-// ── Validate at startup ───────────────────────────────────────────────────────
-if (!GEMINI_API_KEY) console.error('[aiClient] GEMINI_API_KEY missing in keys.js');
-if (!GROQ_API_KEY)   console.error('[aiClient] GROQ_API_KEY missing in keys.js');
+export const DEMO_SAMPLE_LABEL =
+  '[DEMO SAMPLE RESPONSE — no network call was made]';
 
-// ── Gemini config ─────────────────────────────────────────────────────────────
-const GEMINI_MODEL = 'gemini-2.0-flash';
-const GEMINI_URL   = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+// A small set of friendly sample responses. Chosen pseudo-randomly so the UI
+// feels alive between calls while remaining 100% offline and deterministic
+// enough for demos.
+const SAMPLE_RESPONSES = [
+  `This is a sample response from the KESANDU demo build.
 
-// ── Groq config ───────────────────────────────────────────────────────────────
-const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+The AI features (problem generation, solution evaluation, code review,
+interview practice, etc.) are disabled in this reviewer build. In the full
+product these answers are generated live by Gemini with a Groq fallback.
 
-// ── Shared settings ───────────────────────────────────────────────────────────
-const MAX_OUTPUT_TOKENS = 2048;
-const TEMPERATURE       = 0.85;
-const REQUEST_TIMEOUT   = 25000;
+Everything else — navigation, lessons, XP, spaced repetition and local
+progress — works exactly as normal.`,
+  `Sample response: Great question!
 
-// ── In-memory response cache ──────────────────────────────────────────────────
-const _cache    = new Map();
-const MAX_CACHE = 60;
+In the live build, this prompt would be sent to the AI provider and you would
+see a tailored, model-generated answer here.
 
-function _cacheKey(sys, usr) {
-  const str = (sys || '').slice(0, 60) + '|' + (usr || '').slice(0, 200);
-  let h = 0;
-  for (let i = 0; i < str.length; i++) {
-    h = Math.imul(31, h) + str.charCodeAt(i) | 0;
-  }
-  return `c_${h}`;
+For this demo, no external request is made. Use the rest of the app to explore
+the learning experience, curriculum and progress tracking.`,
+  `Here is a sample of the kind of answer you would normally receive.
+
+• The demo build returns fixed placeholder text instead of calling an LLM.
+• No keys, accounts or network access are required.
+• All other features of the app are fully interactive.`,
+];
+
+let _sampleCursor = 0;
+function _nextSample() {
+  const sample = SAMPLE_RESPONSES[_sampleCursor % SAMPLE_RESPONSES.length];
+  _sampleCursor += 1;
+  return `${DEMO_SAMPLE_LABEL}\n\n${sample}`;
 }
 
-function _cacheGet(sys, usr) {
-  return _cache.get(_cacheKey(sys, usr)) ?? null;
-}
+// ── Cooldown / queue stubs ────────────────────────────────────────────────────
+// In the demo there is nothing to rate-limit, so these are no-ops that keep the
+// same signatures as the production client.
+const _listeners = new Set();
 
-function _cacheSet(sys, usr, value) {
-  if (_cache.size >= MAX_CACHE) {
-    _cache.delete(_cache.keys().next().value);
-  }
-  _cache.set(_cacheKey(sys, usr), value);
-}
-
-function _sleep(ms) {
-  return new Promise(r => setTimeout(r, ms));
-}
-
-// ── Strip markdown fences ─────────────────────────────────────────────────────
-function _stripFences(text) {
-  return (text ?? '').trim()
-    .replace(/^```json\s*/, '')
-    .replace(/^```\s*/,     '')
-    .replace(/\s*```$/,     '')
-    .trim();
-}
-
-// ── Global request queue ──────────────────────────────────────────────────────
-const _queue = {
-  items:       [],
-  running:     false,
-  lastFired:   0,
-  cooldownEnd: 0,
-  MIN_GAP_MS:  1200,   // FIX: was 3500 — flash handles ~40 RPM, 1.2s is safe
-  listeners:   new Set(),
-  _lastNotified: -1,   // FIX: prevents duplicate UI notifications
-
-  getCooldownRemaining() {
-    return Math.max(0, Math.ceil((this.cooldownEnd - Date.now()) / 1000));
-  },
-
-  _notify() {
-    const secs = this.getCooldownRemaining();
-    // FIX: only notify when value actually changes — stops spamming the UI
-    if (secs === this._lastNotified) return;
-    this._lastNotified = secs;
-    this.listeners.forEach(fn => {
-      try { fn(secs); } catch (_) {}
-    });
-  },
-
-  enqueue(taskFn) {
-    return new Promise((resolve, reject) => {
-      this.items.push({ taskFn, resolve, reject });
-      this._drain();
-    });
-  },
-
-  async _drain() {
-    if (this.running || this.items.length === 0) return;
-    this.running = true;
-    const { taskFn, resolve, reject } = this.items.shift();
-
-    const gap = Date.now() - this.lastFired;
-    if (gap < this.MIN_GAP_MS) {
-      const wait = this.MIN_GAP_MS - gap;
-      this.cooldownEnd = Date.now() + wait;
-      this._notify();
-      await _sleep(wait);
-      // Reset cooldown once wait is done so UI clears
-      this.cooldownEnd = 0;
-      this._notify();
-    }
-
-    try {
-      this.lastFired = Date.now();
-      resolve(await taskFn());
-    } catch (err) {
-      reject(err);
-    } finally {
-      this.running = false;
-      setTimeout(() => this._drain(), 200); // FIX: was 400ms
-    }
-  },
-};
-
-// ════════════════════════════════════════════════════════════════════════════════
-// GEMINI RAW CALL
-// ════════════════════════════════════════════════════════════════════════════════
-
-async function _geminiRaw(systemPrompt, userPrompt) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
-
-  try {
-    const res = await fetch(GEMINI_URL, {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal:  controller.signal,
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents:           [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig:   { maxOutputTokens: MAX_OUTPUT_TOKENS, temperature: TEMPERATURE },
-      }),
-    });
-    clearTimeout(timer);
-
-    if (res.status === 429) {
-      const retryHeader = res.headers.get('retry-after');
-      const err         = new Error('RATE_LIMITED');
-      err.retryAfterMs  = Math.max(
-        retryHeader ? parseInt(retryHeader, 10) * 1000 : 0,
-        2000  // FIX: was 5000 — this was causing the "ready in 5s" message
-      );
-      err.isRateLimit = true;
-      throw err;
-    }
-
-    if (res.status === 503 || res.status === 529) {
-      const err   = new Error(`Gemini overloaded (${res.status})`);
-      err.useGroq = true;
-      throw err;
-    }
-
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new Error(`Gemini HTTP ${res.status}: ${body.slice(0, 200)}`);
-    }
-
-    const data = await res.json();
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-    if (!text) throw new Error('Gemini returned empty response');
-    console.log('[aiClient] Gemini ✓');
-    return _stripFences(text);
-
-  } catch (err) {
-    clearTimeout(timer);
-    if (err.name === 'AbortError') {
-      const timeout   = new Error('Gemini timeout');
-      timeout.useGroq = true;
-      throw timeout;
-    }
-    throw err;
-  }
-}
-
-// ════════════════════════════════════════════════════════════════════════════════
-// GROQ RAW CALL (free tier — Llama 3.3 70B)
-// ════════════════════════════════════════════════════════════════════════════════
-
-async function _groqRaw(systemPrompt, userPrompt) {
-  if (!GROQ_API_KEY) {
-    throw new Error('GROQ_API_KEY not set in keys.js');
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
-
-  try {
-    const res = await fetch(GROQ_URL, {
-      method:  'POST',
-      headers: {
-        'Content-Type':  'application/json',
-        'Authorization': `Bearer ${GROQ_API_KEY}`,
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model:       GROQ_MODEL || 'llama-3.3-70b-versatile',
-        max_tokens:  MAX_OUTPUT_TOKENS,
-        temperature: TEMPERATURE,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user',   content: userPrompt },
-        ],
-      }),
-    });
-    clearTimeout(timer);
-
-    if (res.status === 401) {
-      throw new Error('Groq 401 — API key invalid. Check keys.js');
-    }
-
-    if (res.status === 429) {
-      const err       = new Error('Groq rate limited');
-      err.isGroqLimit = true;
-      throw err;
-    }
-
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new Error(`Groq HTTP ${res.status}: ${body.slice(0, 200)}`);
-    }
-
-    const data = await res.json();
-    const text = data.choices?.[0]?.message?.content ?? '';
-    if (!text) throw new Error('Groq returned empty response');
-    console.log('[aiClient] Groq ✓');
-    return _stripFences(text);
-
-  } catch (err) {
-    clearTimeout(timer);
-    if (err.name === 'AbortError') throw new Error('Groq timeout');
-    throw err;
-  }
-}
-
-// ════════════════════════════════════════════════════════════════════════════════
-// ORCHESTRATOR — Gemini → retry 429 → Groq fallback → final Gemini
-// ════════════════════════════════════════════════════════════════════════════════
-
-async function _callWithFallback(systemPrompt, userPrompt) {
-  const MAX_GEMINI_RETRIES = 2;
-  const BASE_MS            = 2000; // FIX: was 4000
-  let shouldTryGroq        = false;
-  let lastGeminiError      = null;
-
-  // 1. Try Gemini with retry on 429
-  for (let attempt = 0; attempt < MAX_GEMINI_RETRIES; attempt++) {
-    try {
-      const result = await _geminiRaw(systemPrompt, userPrompt);
-      console.log(`[aiClient] Gemini ✓ (attempt ${attempt + 1})`);
-      return result;
-    } catch (err) {
-      lastGeminiError = err;
-
-      // Timeout / overload → skip to Groq immediately
-      if (err.useGroq) {
-        console.log(`[aiClient] Gemini → Groq (${err.message})`);
-        shouldTryGroq = true;
-        break;
-      }
-
-      // Rate limit → retry with backoff if attempts remain
-      if (err.isRateLimit && attempt < MAX_GEMINI_RETRIES - 1) {
-        const delay = Math.min(
-          err.retryAfterMs ?? BASE_MS * Math.pow(2, attempt),
-          15000 // FIX: was 30000 — cap lower so we try Groq sooner
-        );
-        console.log(`[aiClient] Gemini 429 — retry in ${delay}ms`);
-        _queue.cooldownEnd = Date.now() + delay;
-        _queue._notify();
-        await _sleep(delay);
-        _queue.cooldownEnd = 0;
-        _queue._notify();
-        continue;
-      }
-
-      // Any other error or retries exhausted → Groq
-      console.log(`[aiClient] Gemini failed (${err.message}) → Groq`);
-      shouldTryGroq = true;
-      break;
-    }
-  }
-
-  // 2. Groq fallback
-  if (shouldTryGroq) {
-    try {
-      return await _groqRaw(systemPrompt, userPrompt);
-    } catch (groqErr) {
-      console.log(`[aiClient] Groq failed — final Gemini in 5s`);
-
-      // 3. Last resort Gemini
-      try {
-        await _sleep(5000); // FIX: was 8000
-        const result = await _geminiRaw(systemPrompt, userPrompt);
-        console.log('[aiClient] Final Gemini ✓');
-        return result;
-      } catch (finalErr) {
-        const finalMsg = finalErr instanceof Error ? finalErr.message : String(finalErr);
-        const groqMsg  = groqErr instanceof Error  ? groqErr.message  : String(groqErr);
-        throw new Error(
-          `Both providers failed.\nGemini: ${lastGeminiError?.message || finalMsg}\nGroq: ${groqMsg}`
-        );
-      }
-    }
-  }
-
-  throw new Error(`Gemini failed: ${lastGeminiError?.message || 'unknown'}`);
-}
-
-// ════════════════════════════════════════════════════════════════════════════════
-// PUBLIC API
-// ════════════════════════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════════════════
+// PUBLIC API — same names as the production client, no network calls
+// ════════════════════════════════════════════════════════════════════════════
 
 /**
- * askGemini — queued call. Use for problem generation and any first call.
- * Guarantees only 1 in-flight request at a time globally.
+ * askGemini — production: queued Gemini call.
+ * Demo: returns a clearly labelled sample response. No network call is made.
  */
 export async function askGemini(systemPrompt, userPrompt) {
   if (!systemPrompt || !userPrompt) {
     throw new Error('askGemini requires both systemPrompt and userPrompt');
   }
-
-  const cached = _cacheGet(systemPrompt, userPrompt);
-  if (cached !== null) {
-    console.log('[aiClient] Cache hit');
-    return cached;
-  }
-
-  const result = await _queue.enqueue(
-    () => _callWithFallback(systemPrompt, userPrompt)
-  );
-  _cacheSet(systemPrompt, userPrompt, result);
-  return result;
+  console.log('[demo aiClient] askGemini — returning sample response (no network)');
+  return _nextSample();
 }
 
 /**
- * askGeminiDirect — unqueued call. Use for evaluation AFTER generation
- * is fully complete, so you're guaranteed not to clash with the queue.
- *
- * Example in usePracticeProblems:
- *   const problem = await generateNewProblem(...)   // uses askGemini (queued)
- *   const eval    = await submitSolution(solution)  // uses askGeminiDirect
+ * askGeminiDirect — production: unqueued Gemini call.
+ * Demo: returns a clearly labelled sample response. No network call is made.
  */
 export async function askGeminiDirect(systemPrompt, userPrompt) {
   if (!systemPrompt || !userPrompt) {
     throw new Error('askGeminiDirect requires both systemPrompt and userPrompt');
   }
-
-  const cached = _cacheGet(systemPrompt, userPrompt);
-  if (cached !== null) {
-    console.log('[aiClient] Cache hit (direct)');
-    return cached;
-  }
-
-  const result = await _callWithFallback(systemPrompt, userPrompt);
-  _cacheSet(systemPrompt, userPrompt, result);
-  return result;
+  console.log('[demo aiClient] askGeminiDirect — returning sample response (no network)');
+  return _nextSample();
 }
 
 /**
- * callGemini — simple single-prompt wrapper (no system prompt needed).
+ * callGemini — production: single-prompt Gemini wrapper.
+ * Demo: returns a clearly labelled sample response. No network call is made.
  */
 export async function callGemini(prompt) {
   if (!prompt) throw new Error('callGemini requires a prompt');
-  return askGemini('You are a helpful assistant.', prompt);
+  console.log('[demo aiClient] callGemini — returning sample response (no network)');
+  return _nextSample();
 }
 
-// ── Queue / cooldown utilities ────────────────────────────────────────────────
-export function getCooldownRemaining()     { return _queue.getCooldownRemaining(); }
-export function addCooldownListener(fn)    { _queue.listeners.add(fn); }
-export function removeCooldownListener(fn) { _queue.listeners.delete(fn); }
-export function getQueueDepth()            { return _queue.items.length; }
-export function clearCache()               { _cache.clear(); }
+// ── Queue / cooldown utilities (kept for API compatibility) ──────────────────
+export function getCooldownRemaining()     { return 0; }
+export function addCooldownListener(fn)    { if (typeof fn === 'function') _listeners.add(fn); }
+export function removeCooldownListener(fn) { _listeners.delete(fn); }
+export function getQueueDepth()            { return 0; }
+export function clearCache()               { /* no cache in demo build */ }
